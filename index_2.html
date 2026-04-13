@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AKM Digital Ai — Invoice Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080f;--pan:#0d0f1c;--sur:#131628;--su2:#181b2e;--su3:#1e2235;
+  --bdr:rgba(255,255,255,.06);--bdh:rgba(99,220,255,.25);
+  --txt:#dce8f0;--mut:#5a6680;--fnt:#2c3252;
+  --cyn:#00d4ff;--cyl:#4de3ff;--cyd:rgba(0,212,255,.12);--cydb:rgba(0,212,255,.22);
+  --vio:#7c3aed;--viol:#9f6ef7;--viod:rgba(124,58,237,.14);
+  --grn:#10e6a0;--red:#ff4d6d;--amber:#ffb830;
+  --ser:'Space Mono',monospace;--san:'Space Grotesk',sans-serif;
+  /* Invoice paper */
+  --ih:#e8f4fd;--ih2:#d0eaf8;--ia:#0099cc;--iat:#007aaa;
+  --ib:#ffffff;--it:#0f172a;--im:#64748b;--il:#e2e8f0;--is:#f8fafc;--iff:#f1f5f9;--idb:#e0f0fa;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--san);background:var(--bg);color:var(--txt);min-height:100vh;-webkit-font-smoothing:antialiased}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--fnt);border-radius:2px}
+#app{display:grid;grid-template-columns:460px 1fr;min-height:100vh}
+
+/* ── FORM PANEL ── */
+#fp{background:var(--pan);border-right:1px solid var(--bdr);height:100vh;overflow-y:auto;position:sticky;top:0}
+.ftop{background:#ffffff;border-bottom:3px solid #00b4d8;padding:14px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:50;box-shadow:0 2px 16px rgba(0,0,0,.12)}
+.lm{display:flex;flex-direction:column;gap:2px}
+.an{font-family:var(--ser);font-size:.92rem;font-weight:700;color:#0f172a;letter-spacing:.02em}
+.as{font-size:.63rem;color:#64748b;letter-spacing:.08em;text-transform:uppercase}
+.logo-pill{background:linear-gradient(135deg,#e0f9ff,#ede9fe);border:1.5px solid #bae6fd;border-radius:22px;padding:6px 14px;display:flex;align-items:center;gap:8px}
+.logo-dot{width:9px;height:9px;border-radius:50%;background:#00b4d8;box-shadow:0 0 8px rgba(0,180,216,.6);animation:blink 2s infinite}
+.fb{padding:18px 20px 60px}
+.fc{background:var(--sur);border:1px solid var(--bdr);border-radius:10px;padding:16px;margin-bottom:12px;transition:border-color .2s}
+.fc:focus-within{border-color:var(--bdh)}
+.fch{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.fci{width:24px;height:24px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.ic{background:var(--cyd);color:var(--cyn)}.iv2{background:var(--viod);color:var(--viol)}.ig2{background:rgba(16,230,160,.1);color:var(--grn)}
+.ft2{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--mut)}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px}
+.r3{display:grid;grid-template-columns:2fr 1fr 1fr;gap:9px;margin-bottom:9px}
+.r1{margin-bottom:9px}
+.r1:last-child,.r2:last-child,.r3:last-child{margin-bottom:0}
+.fg{display:flex;flex-direction:column;gap:3px}
+label{font-size:.63rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+input,select,textarea{background:var(--su2);border:1px solid var(--bdr);border-radius:7px;color:var(--txt);font-family:var(--san);font-size:.84rem;padding:8px 11px;outline:none;width:100%;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none}
+input:focus,select:focus,textarea:focus{border-color:var(--cyn);box-shadow:0 0 0 3px rgba(0,212,255,.08)}
+input::placeholder,textarea::placeholder{color:var(--fnt)}
+textarea{resize:vertical;min-height:64px;line-height:1.5}
+select{cursor:pointer}
+select option{background:var(--su2)}
+input[type="date"]::-webkit-calendar-picker-indicator{filter:invert(.45) sepia(1) hue-rotate(170deg);cursor:pointer}
+.saved-dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--grn);margin-left:5px;vertical-align:middle;opacity:0;transition:opacity .3s}
+.saved-dot.on{opacity:1}
+.btn-save-def{width:100%;margin-top:11px;padding:9px;background:rgba(16,230,160,.08);border:1.5px dashed rgba(16,230,160,.3);border-radius:8px;color:var(--grn);font-family:var(--san);font-size:.79rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s}
+.btn-save-def:hover{background:rgba(16,230,160,.16)}
+#saved-banner{display:none;background:rgba(16,230,160,.08);border:1px solid rgba(16,230,160,.25);border-radius:8px;padding:9px 14px;font-size:.78rem;color:var(--grn);margin-top:9px;align-items:center;gap:8px}
+/* Line items */
+.li{background:var(--su2);border:1px solid var(--bdr);border-radius:9px;padding:12px;margin-bottom:8px;position:relative;transition:border-color .2s,opacity .2s,transform .2s}
+.li:hover{border-color:var(--bdh)}
+.li-badge{position:absolute;top:-8px;left:12px;background:var(--cyn);color:#04111e;font-size:.59rem;font-weight:700;padding:1px 8px;border-radius:10px;letter-spacing:.04em;font-family:var(--ser)}
+.li-dr{margin-bottom:8px}
+.li-nr{display:grid;grid-template-columns:1fr 1fr 1fr auto auto;gap:7px;align-items:end}
+.li-tot{font-family:var(--ser);font-size:.84rem;font-weight:700;color:var(--cyn);padding:8px 4px;white-space:nowrap;min-width:60px;text-align:right}
+.brm{width:30px;height:36px;border-radius:7px;background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.2);color:var(--red);cursor:pointer;font-size:13px;display:flex;align-items:center;justify-content:center;transition:background .15s;flex-shrink:0}
+.brm:hover{background:rgba(255,77,109,.18)}
+.badd{width:100%;padding:9px;background:var(--cyd);border:1.5px dashed var(--cydb);border-radius:8px;color:var(--cyn);font-family:var(--san);font-size:.79rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s}
+.badd:hover{background:rgba(0,212,255,.2)}
+/* Buttons */
+.fac{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.bpr{background:linear-gradient(135deg,var(--cyn),#0099cc);border:none;border-radius:9px;color:#04111e;font-family:var(--san);font-size:.84rem;font-weight:700;padding:12px 22px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:opacity .15s,transform .1s;box-shadow:0 4px 20px rgba(0,212,255,.25)}
+.bpr:hover{opacity:.9;transform:translateY(-1px)}
+.bpr:active{transform:translateY(0)}
+.bgh{background:var(--su2);border:1px solid var(--bdr);border-radius:9px;color:var(--txt);font-family:var(--san);font-size:.84rem;font-weight:500;padding:12px 18px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:border-color .15s}
+.bgh:hover{border-color:var(--bdh)}
+
+/* ── PREVIEW PANEL ── */
+#pp{background:#c8cfd8;padding:32px 24px 52px;display:flex;flex-direction:column;align-items:center;min-height:100vh}
+.pb{width:100%;max-width:820px;display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+.lt{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#445;display:flex;align-items:center;gap:6px}
+.ld{width:7px;height:7px;border-radius:50%;background:#00c988;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.bdl{background:#e8f4fd;color:#0077aa;border:1px solid rgba(0,153,204,.35);border-radius:8px;padding:9px 18px;font-family:var(--san);font-size:.81rem;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:background .15s}
+.bdl:hover{background:var(--ih2)}
+
+/* ── INVOICE ── */
+#inv{background:var(--ib);width:100%;max-width:820px;border-radius:12px;overflow:hidden;box-shadow:0 16px 64px rgba(0,0,0,.22);font-family:var(--san);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+/* Header — gradient bar */
+.ih3{background:linear-gradient(135deg,#e8f6fd 0%,#f0f4ff 60%,#e4f0fb 100%);padding:32px 40px 28px;display:flex;justify-content:space-between;align-items:flex-start;gap:18px;border-bottom:2px solid rgba(0,153,204,.2)}
+.ihl{display:flex;align-items:flex-start;gap:0;flex-direction:column}
+/* company name text block */
+.icn-wrap{display:flex;flex-direction:column;gap:6px}
+.icn-dot{width:4px;height:28px;background:linear-gradient(180deg,#00d4ff,#7c3aed);border-radius:2px;flex-shrink:0;margin-right:10px}
+.icn-row{display:flex;align-items:center;gap:10px}
+.icn{font-family:'Space Mono',monospace;font-size:1.22rem;font-weight:700;color:#0f172a;letter-spacing:.01em;line-height:1.2}
+.ics{font-size:.64rem;color:rgba(0,120,170,.75);margin-top:2px;letter-spacing:.1em;text-transform:uppercase;padding-left:14px}
+.ihr{text-align:right}
+.iw{font-family:'Space Mono',monospace;font-size:2.1rem;font-weight:700;color:#0077aa;letter-spacing:.12em;text-transform:uppercase;line-height:1}
+.inl{font-size:.69rem;color:rgba(0,100,150,.6);margin-top:8px;letter-spacing:.06em}
+.inl span{color:#007aaa;font-weight:600}
+/* Meta band */
+.imb2{background:#daeef8;padding:11px 40px;display:flex;align-items:center;gap:28px;flex-wrap:wrap;border-bottom:1px solid rgba(0,153,204,.15)}
+.iml{font-size:.6rem;color:rgba(0,100,150,.6);text-transform:uppercase;letter-spacing:.1em;margin-bottom:2px}
+.imv{font-size:.76rem;color:#0f172a;font-weight:500}
+.spl2{margin-left:auto;display:inline-flex;align-items:center;gap:5px;font-size:.66rem;font-weight:700;padding:4px 12px;border-radius:20px;letter-spacing:.05em;font-family:'Space Mono',monospace}
+.spp{background:rgba(255,184,48,.12);color:#ffb830;border:1px solid rgba(255,184,48,.3)}
+.spa{background:rgba(16,230,160,.12);color:#10e6a0;border:1px solid rgba(16,230,160,.3)}
+.spo{background:rgba(255,77,109,.12);color:#ff4d6d;border:1px solid rgba(255,77,109,.3)}
+.spd{width:5px;height:5px;border-radius:50%;background:currentColor}
+/* Body */
+.ib3{padding:28px 40px;color:var(--it)}
+.ipt{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-bottom:24px}
+.psl{font-size:.6rem;text-transform:uppercase;letter-spacing:.14em;color:var(--im);display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.psl::after{content:'';flex:1;height:1px;background:var(--il)}
+.pab{width:22px;height:2px;background:var(--ia);border-radius:1px;margin-bottom:8px}
+.pnm{font-family:'Space Mono',monospace;font-size:.95rem;font-weight:700;color:#0f172a;margin-bottom:5px}
+.pin{font-size:.73rem;color:var(--im);line-height:1.9}
+/* Table */
+.itb{width:100%;border-collapse:collapse;margin-bottom:18px}
+.itb thead tr{border-bottom:1.5px solid var(--il)}
+.itb th{font-size:.6rem;text-transform:uppercase;letter-spacing:.12em;color:var(--im);font-weight:600;padding:9px 10px;text-align:left}
+.itb th.r{text-align:right}
+.itb td{padding:12px 10px;font-size:.78rem;color:var(--it);vertical-align:top;border-bottom:1px solid var(--il)}
+.itb td.r{text-align:right}
+.itb tbody tr:nth-child(even) td{background:var(--is)}
+.itb tbody tr:last-child td{border-bottom:none}
+.tdn{font-weight:600;margin-bottom:2px}
+/* Totals */
+.itw{display:flex;justify-content:flex-end;margin-bottom:22px}
+.ito{min-width:255px}
+.tr2{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:.77rem;color:var(--im);border-bottom:1px solid var(--il)}
+.tr2:last-of-type{border-bottom:none}
+.tv{font-weight:500;color:var(--it)}
+.tvd{font-weight:600;color:#059669}
+.tdb{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding:14px 17px;background:#daeef8;border-radius:9px;border:1px solid rgba(0,153,204,.2)}
+.tdl{font-size:.62rem;text-transform:uppercase;letter-spacing:.14em;color:rgba(0,100,150,.7);font-family:'Space Mono',monospace}
+.tdv{font-family:'Space Mono',monospace;font-size:1.35rem;font-weight:700;color:#0077aa}
+/* Divider */
+.idv{height:1px;background:var(--il);margin:20px 0}
+/* Bottom grid */
+.ibt{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.bil{font-size:.6rem;text-transform:uppercase;letter-spacing:.13em;color:var(--im);display:flex;align-items:center;gap:8px;margin-bottom:9px}
+.bil::after{content:'';flex:1;height:1px;background:var(--il)}
+.br2{display:flex;gap:8px;font-size:.73rem;color:#555;margin-bottom:3px}
+.brk{color:#111;font-weight:600;min-width:106px;flex-shrink:0}
+.trt{font-size:.73rem;color:var(--im);line-height:1.9}
+/* Footer */
+.ifo{background:var(--iff);border-top:1px solid var(--il);padding:13px 40px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.ifr{font-size:.68rem;color:#999;line-height:1.7}
+.ifr strong{color:#666;font-weight:600}
+.ift{font-family:'Space Mono',monospace;font-size:.72rem;color:#bbb}
+/* Responsive */
+@media(max-width:1100px){#app{grid-template-columns:400px 1fr}}
+@media(max-width:860px){
+  #app{grid-template-columns:1fr}
+  #fp{height:auto;position:static}
+  #pp{padding:20px 10px}
+  .r2,.r3{grid-template-columns:1fr}
+  .ipt,.ibt{grid-template-columns:1fr}
+  .ih3{flex-direction:column;gap:12px}
+  .ihr{text-align:left}
+  .li-nr{grid-template-columns:1fr 1fr}
+}
+/* Toast */
+#toast{position:fixed;bottom:22px;right:22px;z-index:9999;background:var(--su3);border:1px solid var(--bdr);border-left:3px solid var(--cyn);color:var(--txt);padding:10px 17px;border-radius:9px;font-size:.82rem;box-shadow:0 4px 24px rgba(0,0,0,.5);display:flex;align-items:center;gap:7px;transform:translateY(70px);opacity:0;transition:transform .28s,opacity .28s;pointer-events:none;font-family:var(--san)}
+#toast.show{transform:translateY(0);opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- FORM PANEL -->
+<div id="fp">
+  <div class="ftop">
+    <div class="logo-pill">
+      <div class="logo-dot"></div>
+      <div class="lm">
+        <div class="an">AKM Digital Ai</div>
+        <div class="as">Invoice Generator</div>
+      </div>
+    </div>
+  </div>
+  <div class="fb">
+
+    <!-- YOUR COMPANY -->
+    <div class="fc">
+      <div class="fch">
+        <div class="fci ic">🏢</div>
+        <span class="ft2">Your Company</span>
+        <span class="saved-dot" id="saved-dot" title="Profile saved">●</span>
+      </div>
+
+      <div class="r2">
+        <div class="fg"><label>Company Name *</label>
+          <input id="co-name" type="text" oninput="upd()" value="AKM Digital Ai" placeholder="AKM Digital Ai"/></div>
+        <div class="fg"><label>Phone</label>
+          <input id="co-phone" type="text" oninput="upd()" value="" placeholder="+91 98765 43210"/></div>
+      </div>
+      <div class="r2">
+        <div class="fg"><label>Email</label>
+          <input id="co-email" type="email" oninput="upd()" value="" placeholder="info@akmdigitalai.com"/></div>
+        <div class="fg"><label>Tagline / Website</label>
+          <input id="co-web" type="text" oninput="upd()" value="akmdigitalai.com" placeholder="akmdigitalai.com"/></div>
+      </div>
+      <div class="r1">
+        <div class="fg"><label>Address</label>
+          <textarea id="co-addr" rows="3" oninput="upd()" placeholder="Street, City, State, PIN Code"></textarea></div>
+      </div>
+
+      <button type="button" class="btn-save-def" onclick="saveDefaults()">
+        <span>💾</span> Save Company as Default
+      </button>
+      <div id="saved-banner">
+        <span>✓</span> <span>Company profile saved! Auto-loads every visit.</span>
+      </div>
+    </div>
+
+    <!-- INVOICE DETAILS -->
+    <div class="fc">
+      <div class="fch"><div class="fci ic">📋</div><span class="ft2">Invoice Details</span></div>
+      <div class="r2">
+        <div class="fg"><label>Invoice Number</label>
+          <input id="inv-no" type="text" placeholder="INV-2025-001" oninput="upd()"/></div>
+        <div class="fg"><label>Currency</label>
+          <select id="cur" onchange="upd()">
+            <option value="&#8377;" selected>&#8377; INR</option>
+            <option value="$">$ USD</option>
+            <option value="&#163;">&#163; GBP</option>
+            <option value="&#8364;">&#8364; EUR</option>
+            <option value="&#165;">&#165; JPY</option>
+            <option value="A$">A$ AUD</option>
+            <option value="C$">C$ CAD</option>
+          </select>
+        </div>
+      </div>
+      <div class="r2">
+        <div class="fg"><label>Issue Date *</label>
+          <input id="inv-date" type="date" oninput="upd()"/></div>
+        <div class="fg"><label>Due Date</label>
+          <input id="inv-due" type="date" oninput="upd()"/></div>
+      </div>
+      <div class="r2">
+        <div class="fg"><label>Project / Reference</label>
+          <input id="inv-proj" type="text" placeholder="Digital Marketing Campaign" oninput="upd()"/></div>
+        <div class="fg"><label>Status</label>
+          <select id="inv-st" onchange="upd()">
+            <option value="pending">Pending</option>
+            <option value="paid">Paid</option>
+            <option value="overdue">Overdue</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- BILLED TO -->
+    <div class="fc">
+      <div class="fch"><div class="fci iv2">👤</div><span class="ft2">Billed To</span></div>
+      <div class="r2">
+        <div class="fg"><label>Client Name *</label>
+          <input id="cl-name" type="text" placeholder="Client Company Ltd." oninput="upd()"/></div>
+        <div class="fg"><label>Client Email</label>
+          <input id="cl-email" type="email" placeholder="billing@client.com" oninput="upd()"/></div>
+      </div>
+      <div class="r1">
+        <div class="fg"><label>Client Address</label>
+          <textarea id="cl-addr" placeholder="Street, City, PIN Code" oninput="upd()"></textarea></div>
+      </div>
+    </div>
+
+    <!-- LINE ITEMS -->
+    <div class="fc">
+      <div class="fch"><div class="fci ig2">📦</div><span class="ft2">Line Items</span></div>
+      <div id="iw"></div>
+      <button type="button" class="badd" onclick="addItem()">&#xFF0B; Add Line Item</button>
+    </div>
+
+    <!-- DISCOUNT & NOTES -->
+    <div class="fc">
+      <div class="fch"><div class="fci ic">&#x1F4B0;</div><span class="ft2">Discount &amp; Notes</span></div>
+      <div class="r3">
+        <div class="fg"><label>Discount Label</label>
+          <input id="disc-lbl" type="text" placeholder="Early payment discount" oninput="upd()"/></div>
+        <div class="fg"><label>Type</label>
+          <select id="disc-tp" onchange="upd()"><option value="pct">%</option><option value="flat">Flat</option></select></div>
+        <div class="fg"><label>Value</label>
+          <input id="disc-v" type="number" placeholder="0" min="0" oninput="upd()"/></div>
+      </div>
+      <div class="r1">
+        <div class="fg"><label>Payment Details</label>
+          <textarea id="pay-det" placeholder="Bank: HDFC&#10;Account: 12345678&#10;IFSC: HDFC0001234" oninput="upd()"></textarea></div>
+      </div>
+      <div class="r1">
+        <div class="fg"><label>Terms &amp; Notes</label>
+          <textarea id="terms" placeholder="Payment due within 30 days of invoice date." oninput="upd()"></textarea></div>
+      </div>
+    </div>
+
+    <div class="fac">
+      <button class="bpr" onclick="dlPDF()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+        Download PDF
+      </button>
+      <button class="bgh" onclick="rstForm()">&#x21BA; New Invoice</button>
+      <button class="bgh" onclick="clearDefaults()" style="color:var(--red);border-color:rgba(255,77,109,.22)">&#x1F5D1; Clear Saved</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- PREVIEW PANEL -->
+<div id="pp">
+  <div class="pb">
+    <div class="lt"><div class="ld"></div> Live Preview</div>
+    <button class="bdl" onclick="dlPDF()">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor"><path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"/><path d="M7.646 11.854a.5.5 0 0 0 .708 0l3-3a.5.5 0 0 0-.708-.708L8.5 10.293V1.5a.5.5 0 0 0-1 0v8.793L5.354 8.146a.5.5 0 1 0-.708.708l3 3z"/></svg>
+      Download PDF
+    </button>
+  </div>
+
+  <!-- INVOICE PAPER -->
+  <div id="inv">
+    <!-- HEADER -->
+    <div class="ih3">
+      <div class="ihl">
+        <div class="icn-row">
+          <div class="icn-dot"></div>
+          <div class="icn-wrap">
+            <div class="icn" id="p-co-name">AKM Digital Ai</div>
+            <div class="ics" id="p-co-sub">akmdigitalai.com</div>
+          </div>
+        </div>
+      </div>
+      <div class="ihr">
+        <div class="iw">Invoice</div>
+        <div class="inl">No. <span id="p-inv-no">#INV&#8212;</span></div>
+      </div>
+    </div>
+
+    <!-- META BAND -->
+    <div class="imb2">
+      <div><div class="iml">Issue Date</div><div class="imv" id="p-date">&#8212;</div></div>
+      <div><div class="iml">Due Date</div><div class="imv" id="p-due">&#8212;</div></div>
+      <div><div class="iml">Project</div><div class="imv" id="p-proj">&#8212;</div></div>
+      <div class="spl2 spp" id="p-status"><div class="spd"></div><span id="p-st-txt">Awaiting Payment</span></div>
+    </div>
+
+    <!-- BODY -->
+    <div class="ib3">
+      <div class="ipt">
+        <div>
+          <div class="psl">From</div><div class="pab"></div>
+          <div class="pnm" id="p-from-nm">akmdigitalai.com</div>
+          <div class="pin" id="p-from-inf">&#8212;</div>
+        </div>
+        <div>
+          <div class="psl">Billed To</div><div class="pab"></div>
+          <div class="pnm" id="p-to-nm">Client Name</div>
+          <div class="pin" id="p-to-inf">&#8212;</div>
+        </div>
+      </div>
+
+      <table class="itb">
+        <thead><tr>
+          <th style="width:40%">Description</th>
+          <th>Qty</th><th class="r">Unit Rate</th><th class="r">Tax</th><th class="r">Amount</th>
+        </tr></thead>
+        <tbody id="p-tbl"></tbody>
+      </table>
+
+      <div class="itw">
+        <div class="ito">
+          <div class="tr2"><span>Subtotal</span><span class="tv" id="p-sub">&#8377;0.00</span></div>
+          <div class="tr2" id="p-dr" style="display:none"><span id="p-dl">Discount</span><span class="tvd" id="p-da">&#8212;</span></div>
+          <div class="tr2"><span>Tax</span><span class="tv" id="p-tax">&#8377;0.00</span></div>
+          <div class="tdb"><span class="tdl">Total Due</span><span class="tdv" id="p-tot">&#8377;0.00</span></div>
+        </div>
+      </div>
+
+      <div class="idv"></div>
+      <div class="ibt">
+        <div><div class="bil">Payment Details</div><div id="p-pay"></div></div>
+        <div><div class="bil">Terms &amp; Notes</div><div class="trt" id="p-terms">Payment due within 30 days.</div></div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="ifo">
+      <div class="ifr"><strong id="p-fn">AKM Digital Ai</strong> &nbsp;&#183;&nbsp; <span id="p-fc">&#8212;</span></div>
+      <div class="ift">Thank you for your business.</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div id="toast"><span id="t-msg"></span></div>
+
+<script>
+/* ============================================================
+   akmdigitalai.com — Invoice Generator
+============================================================ */
+
+var AKM_DEFAULTS = {
+  'co-name':  'AKM Digital Ai',
+  'co-phone': '',
+  'co-email': '',
+  'co-web':   'akmdigitalai.com',
+  'co-addr':  ''
+};
+var LS_KEY    = 'akm_inv_company';
+var CO_FIELDS = ['co-name','co-phone','co-email','co-web','co-addr'];
+
+function saveDefaults() {
+  var d = {};
+  CO_FIELDS.forEach(function(id) {
+    var e = document.getElementById(id);
+    d[id] = e ? e.value : '';
+  });
+  try { localStorage.setItem(LS_KEY, JSON.stringify(d)); } catch(ex) {}
+  var dot = document.getElementById('saved-dot');
+  if (dot) dot.classList.add('on');
+  var b = document.getElementById('saved-banner');
+  if (b) { b.style.display = 'flex'; setTimeout(function(){ b.style.display = 'none'; }, 3500); }
+  showToast('Company profile saved!');
+}
+
+function loadDefaults() {
+  var saved = null;
+  try { var r = localStorage.getItem(LS_KEY); if (r) saved = JSON.parse(r); } catch(ex) {}
+  var src = saved || AKM_DEFAULTS;
+  CO_FIELDS.forEach(function(id) {
+    var e = document.getElementById(id);
+    if (e) e.value = src[id] || '';
+  });
+  if (saved) {
+    var dot = document.getElementById('saved-dot');
+    if (dot) dot.classList.add('on');
+  }
+}
+
+function clearDefaults() {
+  if (!confirm('Remove saved company profile?')) return;
+  try { localStorage.removeItem(LS_KEY); } catch(ex) {}
+  var dot = document.getElementById('saved-dot');
+  if (dot) dot.classList.remove('on');
+  showToast('Saved profile cleared');
+}
+
+var liCount  = 0;
+var toastTmr = null;
+
+window.addEventListener('DOMContentLoaded', function() {
+  loadDefaults();
+  var today = new Date(), due = new Date();
+  due.setDate(due.getDate() + 30);
+  document.getElementById('inv-date').value = d2i(today);
+  document.getElementById('inv-due').value  = d2i(due);
+  document.getElementById('inv-no').value   = mkNo();
+  addItem('Digital Marketing Services', 1, 15000, 18);
+  addItem('SEO & Content Strategy',     1,  8000, 18);
+  upd();
+});
+
+function d2i(d) {
+  var m = d.getMonth() + 1, dd = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' + m : m) + '-' + (dd < 10 ? '0' + dd : dd);
+}
+function dDisp(iso) {
+  if (!iso) return '\u2014';
+  var p = iso.split('-');
+  var mn = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return parseInt(p[2]) + ' ' + mn[parseInt(p[1]) - 1] + ' ' + p[0];
+}
+function mkNo() {
+  return 'AKM-' + new Date().getFullYear() + '-' + (Math.floor(Math.random() * 900) + 100);
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function addItem(desc, qty, price, tax) {
+  desc  = desc  !== undefined ? desc  : '';
+  qty   = qty   !== undefined ? qty   : 1;
+  price = price !== undefined ? price : 0;
+  tax   = tax   !== undefined ? tax   : 18;
+  var id  = 'li' + (liCount++);
+  var num = document.querySelectorAll('.li').length + 1;
+  var el  = document.createElement('div');
+  el.className = 'li';
+  el.id = id;
+  el.innerHTML =
+    '<div class="li-badge">#' + num + '</div>' +
+    '<div class="li-dr r1"><div class="fg"><label>Description</label>' +
+    '<input type="text" class="li-d" placeholder="Service / product" value="' + esc(String(desc)) + '" oninput="cLi(\'' + id + '\')">' +
+    '</div></div>' +
+    '<div class="li-nr">' +
+    '<div class="fg"><label>Qty</label>' +
+    '<input type="number" class="li-q" value="' + qty + '" min="0" step="0.01" oninput="cLi(\'' + id + '\')">' +
+    '</div>' +
+    '<div class="fg"><label>Unit Price</label>' +
+    '<input type="number" class="li-p" value="' + price + '" min="0" step="0.01" oninput="cLi(\'' + id + '\')">' +
+    '</div>' +
+    '<div class="fg"><label>Tax %</label>' +
+    '<input type="number" class="li-t" value="' + tax + '" min="0" max="100" step="0.5" oninput="cLi(\'' + id + '\')">' +
+    '</div>' +
+    '<div class="li-tot" id="' + id + '-tot">\u20b90</div>' +
+    '<button type="button" class="brm" onclick="rmItem(\'' + id + '\')" title="Remove">\u2715</button>' +
+    '</div>';
+  document.getElementById('iw').appendChild(el);
+  cLi(id);
+  renum();
+}
+
+function rmItem(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  el.style.opacity   = '0';
+  el.style.transform = 'translateX(-10px)';
+  setTimeout(function() { el.remove(); renum(); upd(); }, 200);
+}
+
+function cLi(id) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  var q   = parseFloat(el.querySelector('.li-q').value) || 0;
+  var p   = parseFloat(el.querySelector('.li-p').value) || 0;
+  var sym = document.getElementById('cur').value;
+  document.getElementById(id + '-tot').textContent = sym + nFmt(q * p);
+  upd();
+}
+
+function renum() {
+  document.querySelectorAll('.li').forEach(function(el, i) {
+    var b = el.querySelector('.li-badge');
+    if (b) b.textContent = '#' + (i + 1);
+  });
+}
+
+function getItems() {
+  var out = [];
+  document.querySelectorAll('.li').forEach(function(el) {
+    var q = parseFloat(el.querySelector('.li-q').value) || 0;
+    var p = parseFloat(el.querySelector('.li-p').value) || 0;
+    out.push({
+      desc:  el.querySelector('.li-d').value.trim(),
+      qty:   q,
+      price: p,
+      tax:   parseFloat(el.querySelector('.li-t').value) || 0,
+      total: q * p
+    });
+  });
+  return out;
+}
+
+function upd() {
+  var sym = document.getElementById('cur').value;
+  var co  = gv('co-name') || 'AKM Digital Ai';
+
+  document.getElementById('p-co-name').textContent = co;
+  document.getElementById('p-co-sub').textContent  = gv('co-web') || 'akmdigitalai.com';
+
+  var fromLines = [gv('co-email'), gv('co-phone'), gv('co-addr')].filter(function(v){ return v; });
+  document.getElementById('p-from-nm').textContent = co;
+  document.getElementById('p-from-inf').innerHTML  = fromLines.length ? fromLines.join('<br>') : '\u2014';
+
+  document.getElementById('p-inv-no').textContent = gv('inv-no') ? '#' + gv('inv-no') : '#INV\u2014';
+  document.getElementById('p-date').textContent = gv('inv-date') ? dDisp(gv('inv-date')) : '\u2014';
+  document.getElementById('p-due').textContent  = gv('inv-due')  ? dDisp(gv('inv-due'))  : '\u2014';
+  document.getElementById('p-proj').textContent = gv('inv-proj') || '\u2014';
+
+  var st   = document.getElementById('inv-st').value;
+  var stEl = document.getElementById('p-status');
+  var stT  = { pending: 'Awaiting Payment', paid: 'Paid', overdue: 'Overdue' };
+  var stC  = { pending: 'spl2 spp', paid: 'spl2 spa', overdue: 'spl2 spo' };
+  stEl.className = stC[st] || 'spl2 spp';
+  document.getElementById('p-st-txt').textContent = stT[st] || 'Pending';
+
+  document.getElementById('p-to-nm').textContent = gv('cl-name') || 'Client Name';
+  var cl = [gv('cl-email'), gv('cl-addr')].filter(function(v){ return v; }).join('<br>');
+  document.getElementById('p-to-inf').innerHTML = cl || '\u2014';
+
+  var items = getItems();
+  var tbody = document.getElementById('p-tbl');
+  if (!items.length) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#aaa;padding:20px;font-size:.75rem;">Add line items using the form</td></tr>';
+  } else {
+    tbody.innerHTML = items.map(function(it) {
+      return '<tr>' +
+        '<td><div class="tdn">' + esc(it.desc || '\u2014') + '</div></td>' +
+        '<td>' + (it.qty % 1 === 0 ? it.qty : it.qty.toFixed(2)) + '</td>' +
+        '<td class="r">' + sym + nFmt(it.price) + '</td>' +
+        '<td class="r">' + it.tax + '%</td>' +
+        '<td class="r">' + sym + nFmt(it.total) + '</td>' +
+        '</tr>';
+    }).join('');
+  }
+
+  var sub  = items.reduce(function(s, it) { return s + it.total; }, 0);
+  var txA  = items.reduce(function(s, it) { return s + (it.total * it.tax / 100); }, 0);
+  var dT   = document.getElementById('disc-tp').value;
+  var dV   = parseFloat(gv('disc-v')) || 0;
+  var dL   = gv('disc-lbl') || 'Discount';
+  var dA   = dV > 0 ? (dT === 'pct' ? sub * dV / 100 : dV) : 0;
+  var tot  = sub + txA - dA;
+
+  document.getElementById('p-sub').textContent = sym + nFmt(sub);
+  document.getElementById('p-tax').textContent = sym + nFmt(txA);
+  document.getElementById('p-tot').textContent = sym + nFmt(tot < 0 ? 0 : tot);
+
+  var dr = document.getElementById('p-dr');
+  if (dA > 0) {
+    dr.style.display = 'flex';
+    document.getElementById('p-dl').textContent = dL;
+    document.getElementById('p-da').textContent = '\u2212 ' + sym + nFmt(dA);
+  } else {
+    dr.style.display = 'none';
+  }
+
+  var pw = gv('pay-det');
+  var pe = document.getElementById('p-pay');
+  pe.innerHTML = pw
+    ? pw.split('\n').map(function(l) { return '<div class="br2"><span>' + esc(l) + '</span></div>'; }).join('')
+    : '<div class="br2" style="color:#bbb;font-size:.72rem;">No payment details added</div>';
+
+  var tr = gv('terms');
+  document.getElementById('p-terms').innerHTML = tr ? esc(tr).replace(/\n/g, '<br>') : 'Payment due within 30 days.';
+
+  document.getElementById('p-fn').textContent = co;
+  var fc = [gv('co-email'), gv('co-phone')].filter(function(v){ return v; }).join(' \u00b7 ');
+  document.getElementById('p-fc').textContent = fc || '\u2014';
+}
+
+function dlPDF() {
+  if (typeof html2pdf === 'undefined') { showToast('Loading\u2026'); return; }
+  var no  = gv('inv-no') || 'invoice';
+  var el  = document.getElementById('inv');
+  var pBR = el.style.borderRadius, pBS = el.style.boxShadow;
+  el.style.borderRadius = '0';
+  el.style.boxShadow    = 'none';
+  showToast('Generating PDF\u2026');
+  html2pdf().set({
+    margin:      [0, 0, 0, 0],
+    filename:    no + '.pdf',
+    image:       { type: 'jpeg', quality: 0.98 },
+    html2canvas: { scale: 2, useCORS: true, logging: false, letterRendering: true },
+    jsPDF:       { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak:   { mode: ['avoid-all', 'css', 'legacy'] }
+  }).from(el).save()
+    .then(function() {
+      el.style.borderRadius = pBR;
+      el.style.boxShadow    = pBS;
+      showToast('\u2713 PDF saved!');
+    })
+    .catch(function(err) {
+      el.style.borderRadius = pBR;
+      el.style.boxShadow    = pBS;
+      showToast('PDF error \u2014 try again');
+      console.error(err);
+    });
+}
+
+function rstForm() {
+  if (!confirm('Start a new invoice? Company profile will stay.')) return;
+  ['inv-no','inv-proj','cl-name','cl-email','cl-addr',
+   'disc-lbl','disc-v','pay-det','terms'].forEach(function(id) {
+    var e = document.getElementById(id);
+    if (e) e.value = '';
+  });
+  document.getElementById('inv-st').value  = 'pending';
+  document.getElementById('cur').value     = '\u20b9';
+  document.getElementById('disc-tp').value = 'pct';
+  var today = new Date(), due = new Date();
+  due.setDate(due.getDate() + 30);
+  document.getElementById('inv-date').value = d2i(today);
+  document.getElementById('inv-due').value  = d2i(due);
+  document.getElementById('inv-no').value   = mkNo();
+  loadDefaults();
+  document.getElementById('iw').innerHTML = '';
+  liCount = 0;
+  addItem('', 1, 0, 18);
+  upd();
+  showToast('New invoice ready');
+}
+
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  document.getElementById('t-msg').textContent = msg;
+  t.classList.add('show');
+  if (toastTmr) clearTimeout(toastTmr);
+  toastTmr = setTimeout(function() { t.classList.remove('show'); }, 2800);
+}
+
+function gv(id) {
+  var e = document.getElementById(id);
+  return e ? e.value.trim() : '';
+}
+
+function nFmt(n) {
+  return new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  }).format(n);
+}
+</script>
+</body>
+</html>
